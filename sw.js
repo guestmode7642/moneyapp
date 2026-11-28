@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moneyapp-shell-v1';
+const CACHE_NAME = 'moneyapp-shell-v2';
 const ASSETS = ['/'];
 
 self.addEventListener('install', (e) => {

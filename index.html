@@ -510,7 +510,7 @@
                   </span>
                   <span id="activeBorrowersCountBadge" class="text-[11px] font-mono font-bold text-purple-600 dark:text-purple-400">0 Active</span>
                 </div>
-                <div id="activeBorrowedPeopleList" class="space-y-2">
+                <div id="activeBorrowedPeopleList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
                   <!-- Populated by JS: Strictly flat, properly closed cards per person -->
                 </div>
               </div>
@@ -524,7 +524,7 @@
                   </span>
                   <span id="activeLendersCountBadge" class="text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400">0 Active</span>
                 </div>
-                <div id="activeLentPeopleList" class="space-y-2">
+                <div id="activeLentPeopleList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
                   <!-- Populated by JS: Strictly flat, properly closed cards per person -->
                 </div>
               </div>
@@ -608,8 +608,8 @@
 
         <!-- PAGE 3 (PART B): TWO-WAY SYNCED TRANSACTION LOG (EDIT OR DELETE ANY ENTRY) -->
         <section data-page="transactions" class="hidden max-w-4xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-slate-100 dark:border-slate-800 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="p-4 border-b border-slate-100 dark:border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i>
                 <div>
@@ -620,17 +620,144 @@
                   <p class="text-[10px] text-slate-400">Edit (✏️) or Delete (🗑️) any log row to automatically recalculate balances</p>
                 </div>
               </div>
+
+              <!-- Show Balances Toggle + Attribute Filters Toggle -->
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  id="toggleLogBalancesBtn"
+                  onclick="toggleLogBalances()"
+                  class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5"
+                  title="Show account balance at the time of each transaction"
+                >
+                  <i class="fa-solid fa-scale-balanced text-[10px]"></i>
+                  <span>Show Balances</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="toggleLogFiltersBtn"
+                  onclick="toggleLogFiltersPanel()"
+                  class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5"
+                  title="Filter logs by account, person, date, type, amount, or note"
+                >
+                  <i class="fa-solid fa-sliders text-[10px]"></i>
+                  <span>Filters</span>
+                  <span id="activeFilterCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[10px] font-mono">0</span>
+                </button>
+              </div>
             </div>
 
-            <!-- Filter Tabs -->
+            <!-- Quick Type Filter Tabs -->
             <div class="flex flex-wrap items-center gap-1 text-[11px]">
               <button onclick="setLogFilter('all')" id="logFilter_all" class="px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white">All</button>
               <button onclick="setLogFilter('expense')" id="logFilter_expense" class="px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">Spent</button>
               <button onclick="setLogFilter('people')" id="logFilter_people" class="px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">Borrow / Lend</button>
               <button onclick="setLogFilter('deposit')" id="logFilter_deposit" class="px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">Deposits</button>
             </div>
-          </div>
 
+            <!-- Multi-Attribute Filters Panel -->
+            <div id="logFiltersPanel" class="hidden pt-2.5 mt-1 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <!-- Search Note / Keyword -->
+                <input
+                  type="text"
+                  id="logSearchInput"
+                  oninput="applyLogAttributeFilters()"
+                  placeholder="Search note, split, account..."
+                  class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+
+                <!-- Account / Balance Filter -->
+                <select
+                  id="logFilterBalance"
+                  onchange="applyLogAttributeFilters()"
+                  class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="all">All Accounts</option>
+                </select>
+
+                <!-- Person Filter -->
+                <select
+                  id="logFilterPerson"
+                  onchange="applyLogAttributeFilters()"
+                  class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="all">All People</option>
+                </select>
+
+                <!-- Exact Action Type Filter -->
+                <select
+                  id="logFilterExactType"
+                  onchange="applyLogAttributeFilters()"
+                  class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="all">Any Action Type</option>
+                  <option value="expense">Spent / Cut</option>
+                  <option value="deposit">Deposit / Add</option>
+                  <option value="lend_out">Lent Out</option>
+                  <option value="lend_repay">Received Back</option>
+                  <option value="borrow_in">Borrowed In</option>
+                  <option value="borrow_repay">Paid Back</option>
+                </select>
+
+                <!-- Date Filter -->
+                <div class="flex items-center gap-1.5">
+                  <select
+                    id="logFilterDatePreset"
+                    onchange="applyLogAttributeFilters()"
+                    class="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="all">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="7d">Last 7 Days</option>
+                    <option value="month">This Month</option>
+                    <option value="custom">Specific Date</option>
+                  </select>
+                  <input
+                    type="date"
+                    id="logFilterCustomDate"
+                    onchange="applyLogAttributeFilters()"
+                    class="hidden rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <!-- Min / Max Amount -->
+                <div class="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    id="logFilterMinAmt"
+                    min="0"
+                    step="any"
+                    oninput="applyLogAttributeFilters()"
+                    placeholder="Min ₹"
+                    class="w-1/2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <input
+                    type="number"
+                    id="logFilterMaxAmt"
+                    min="0"
+                    step="any"
+                    oninput="applyLogAttributeFilters()"
+                    placeholder="Max ₹"
+                    class="w-1/2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  onclick="resetLogFilters()"
+                  class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
+                >
+                  <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                  <span>Reset All Filters</span>
+                </button>
+              </div>
+            </div>
+          </div>
           <div id="transactionLogList" class="divide-y divide-slate-100 dark:divide-slate-800/70 max-h-96 overflow-y-auto">
             <!-- Populated by JS -->
           </div>
@@ -813,16 +940,52 @@
       <form onsubmit="handleSaveEditTx(event)" class="space-y-3.5">
         <input type="hidden" id="editTxId" value="" />
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Transaction Amount (₹)</label>
-          <input type="number" id="editTxAmount" min="0.01" step="any" required class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Type</label>
+            <select id="editTxType" onchange="onEditTxTypeOrBalChange()" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="expense">Spent / Cut (-)</option>
+              <option value="deposit">Deposit / Add (+)</option>
+              <option value="lend_out">Lent Out (↗)</option>
+              <option value="lend_repay">Received Back (+)</option>
+              <option value="borrow_in">Borrowed In (+)</option>
+              <option value="borrow_repay">Paid Back (-)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Account (Balance)</label>
+            <select id="editTxBalance" onchange="populateEditTxSplitsDropdown()" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+        </div>
+
+        <div id="editTxSplitWrap">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Subcategory (Split)</label>
+          <select id="editTxSplit" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+
+        <div id="editTxPersonWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Person</label>
+          <input type="text" id="editTxPersonName" list="editTxPeopleDatalist" placeholder="Select or type person name" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <datalist id="editTxPeopleDatalist"></datalist>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Transaction Amount (₹)</label>
+            <input type="number" id="editTxAmount" min="0.01" step="any" required class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Date &amp; Time</label>
+            <input type="datetime-local" id="editTxDateTime" required class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description / Note</label>
           <input type="text" id="editTxNote" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
-
         <div class="flex items-center justify-between gap-2 pt-2">
           <button type="button" onclick="deleteTxFromEditModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500 text-rose-600 dark:text-rose-400 hover:text-white transition">
             <i class="fa-solid fa-trash-can mr-1"></i>Delete Transaction
@@ -1253,10 +1416,14 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
       // Negative (-) = We hold their money (Borrowed In)
       const netPersonBalMatrix = {};
 
+      const txSnapshots = {};
+
       chronologicalTxs.forEach(tx => {
         const amt = round2(tx.amount);
         const bal = balancesMap[tx.balanceId];
         if (!bal) return;
+
+        const beforeInHand = bal.inHand;
 
         if (tx.personId && peopleMap[tx.personId]) {
           peopleMap[tx.personId].txCount += 1;
@@ -1289,6 +1456,23 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
             netPersonBalMatrix[key] = round2((netPersonBalMatrix[key] || 0) - amt);
           }
         }
+
+        // Snapshot account balance immediately after this transaction
+        let balLentAtTx = 0;
+        Object.entries(netPersonBalMatrix).forEach(([k, v]) => {
+          if (k.endsWith(`__${bal.id}`) && v > 0) balLentAtTx = round2(balLentAtTx + v);
+        });
+        const spAfter = tx.splitId ? bal.computedSplits.find(s => s.id === tx.splitId) : null;
+        txSnapshots[tx.id] = {
+          balanceCode: bal.code,
+          balanceName: bal.name,
+          beforeInHand,
+          afterInHand: bal.inHand,
+          lentOut: balLentAtTx,
+          afterTotal: round2(bal.inHand + balLentAtTx),
+          splitName: spAfter ? spAfter.name : null,
+          splitAfter: spAfter ? spAfter.currentAmount : null
+        };
       });
 
       // Split netted positions into lentMatrix (> 0) or borrowedMatrix (< 0)
@@ -1389,6 +1573,7 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
         peopleMap,
         lentMatrix,
         borrowedMatrix,
+        txSnapshots,
         totals: {
           bankInHand,
           totalLentOut,
@@ -1825,7 +2010,7 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
 
             <!-- Splits List -->
             <div class="mt-4 space-y-2">
-              ${splitsHtml}
+              ${splitsHtml ? `<div class="space-y-2 max-h-96 overflow-y-auto pr-1">${splitsHtml}</div>` : ''}
               ${unallocHtml}
 
               <!-- Inline Quick Split Adder -->
@@ -2771,6 +2956,130 @@ const currentNet = existingPerson
 
     // ==================== TWO-WAY SYNCED TRANSACTION LOG (EDIT & DELETE) ====================
 
+    let showLogBalances = false;
+    let logFilters = {
+      search: '',
+      balanceId: 'all',
+      personId: 'all',
+      exactType: 'all',
+      datePreset: 'all',
+      customDate: '',
+      minAmt: '',
+      maxAmt: ''
+    };
+
+    function formatTxDateTime(tx) {
+      if (!tx || !tx.createdAt) return tx?.timestamp || '';
+      const d = new Date(tx.createdAt);
+      if (isNaN(d.getTime())) return tx.timestamp || '';
+
+      const timeStr = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const txDayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const diffDays = Math.round((todayStart - txDayStart) / 86400000);
+
+      if (diffDays === 0) return `Today, ${timeStr}`;
+      if (diffDays === 1) return `Yesterday, ${timeStr}`;
+      const dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      return `${dateStr}, ${timeStr}`;
+    }
+
+    function toDateTimeLocalValue(ms) {
+      const d = new Date(ms || Date.now());
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function toggleLogBalances() {
+      showLogBalances = !showLogBalances;
+      const btn = document.getElementById('toggleLogBalancesBtn');
+      if (btn) {
+        btn.className = showLogBalances
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white border border-emerald-500 shadow-xs transition flex items-center gap-1.5'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5';
+      }
+      renderTransactionLog();
+    }
+
+    function toggleLogFiltersPanel() {
+      const panel = document.getElementById('logFiltersPanel');
+      if (panel) panel.classList.toggle('hidden');
+    }
+
+    function populateLogFilterOptions() {
+      const balSel = document.getElementById('logFilterBalance');
+      const personSel = document.getElementById('logFilterPerson');
+      if (balSel) {
+        const opts = ['<option value="all">All Accounts</option>'].concat(
+          appState.balances.map(b => `<option value="${b.id}">[${escapeHtml(b.code)}] ${escapeHtml(b.name)}</option>`)
+        );
+        balSel.innerHTML = opts.join('');
+        balSel.value = appState.balances.some(b => b.id === logFilters.balanceId) ? logFilters.balanceId : 'all';
+        logFilters.balanceId = balSel.value;
+      }
+      if (personSel) {
+        const opts = [
+          '<option value="all">All People</option>',
+          '<option value="__none__">No Person (Self / UPI)</option>'
+        ].concat(
+          appState.people.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`)
+        );
+        personSel.innerHTML = opts.join('');
+        personSel.value = (logFilters.personId === '__none__' || appState.people.some(p => p.id === logFilters.personId))
+          ? logFilters.personId
+          : 'all';
+        logFilters.personId = personSel.value;
+      }
+    }
+
+    function applyLogAttributeFilters() {
+      logFilters.search = (document.getElementById('logSearchInput')?.value || '').trim().toLowerCase();
+      logFilters.balanceId = document.getElementById('logFilterBalance')?.value || 'all';
+      logFilters.personId = document.getElementById('logFilterPerson')?.value || 'all';
+      logFilters.exactType = document.getElementById('logFilterExactType')?.value || 'all';
+      logFilters.datePreset = document.getElementById('logFilterDatePreset')?.value || 'all';
+      logFilters.customDate = document.getElementById('logFilterCustomDate')?.value || '';
+      logFilters.minAmt = document.getElementById('logFilterMinAmt')?.value || '';
+      logFilters.maxAmt = document.getElementById('logFilterMaxAmt')?.value || '';
+
+      const customDateInput = document.getElementById('logFilterCustomDate');
+      if (customDateInput) {
+        customDateInput.classList.toggle('hidden', logFilters.datePreset !== 'custom');
+      }
+
+      let activeCount = 0;
+      if (logFilters.search) activeCount++;
+      if (logFilters.balanceId !== 'all') activeCount++;
+      if (logFilters.personId !== 'all') activeCount++;
+      if (logFilters.exactType !== 'all') activeCount++;
+      if (logFilters.datePreset !== 'all') activeCount++;
+      if (logFilters.minAmt !== '' || logFilters.maxAmt !== '') activeCount++;
+
+      const badge = document.getElementById('activeFilterCountBadge');
+      if (badge) {
+        badge.textContent = activeCount;
+        badge.classList.toggle('hidden', activeCount === 0);
+      }
+
+      renderTransactionLog();
+    }
+
+    function resetLogFilters() {
+      logFilters = { search: '', balanceId: 'all', personId: 'all', exactType: 'all', datePreset: 'all', customDate: '', minAmt: '', maxAmt: '' };
+      ['logSearchInput', 'logFilterCustomDate', 'logFilterMinAmt', 'logFilterMaxAmt'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      ['logFilterBalance', 'logFilterPerson', 'logFilterExactType', 'logFilterDatePreset'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 'all';
+      });
+      document.getElementById('logFilterCustomDate')?.classList.add('hidden');
+      document.getElementById('activeFilterCountBadge')?.classList.add('hidden');
+      setLogFilter('all');
+    }
+
     function setLogFilter(filter) {
       appState.logFilter = filter;
       ['all', 'expense', 'people', 'deposit'].forEach(f => {
@@ -2784,18 +3093,70 @@ const currentNet = existingPerson
     }
 
     function renderTransactionLog() {
+      populateLogFilterOptions();
+
       const container = document.getElementById('transactionLogList');
       // Reverse chronological order (newest first)
       const sorted = [...appState.transactions].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      document.getElementById('txLogCountBadge').textContent = sorted.length;
+
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const minVal = logFilters.minAmt !== '' ? round2(logFilters.minAmt) : null;
+      const maxVal = logFilters.maxAmt !== '' ? round2(logFilters.maxAmt) : null;
 
       const filtered = sorted.filter(tx => {
-        if (appState.logFilter === 'all') return true;
-        if (appState.logFilter === 'expense') return tx.type === 'expense';
-        if (appState.logFilter === 'deposit') return tx.type === 'deposit';
-        if (appState.logFilter === 'people') return ['lend_out', 'lend_repay', 'borrow_in', 'borrow_repay'].includes(tx.type);
+        // Quick type tabs
+        if (appState.logFilter === 'expense' && tx.type !== 'expense') return false;
+        if (appState.logFilter === 'deposit' && tx.type !== 'deposit') return false;
+        if (appState.logFilter === 'people' && !['lend_out', 'lend_repay', 'borrow_in', 'borrow_repay'].includes(tx.type)) return false;
+
+        // Attribute filters
+        if (logFilters.exactType !== 'all' && tx.type !== logFilters.exactType) return false;
+        if (logFilters.balanceId !== 'all' && tx.balanceId !== logFilters.balanceId) return false;
+        if (logFilters.personId === '__none__' && tx.personId) return false;
+        if (logFilters.personId !== 'all' && logFilters.personId !== '__none__' && tx.personId !== logFilters.personId) return false;
+        if (minVal !== null && round2(tx.amount) < minVal) return false;
+        if (maxVal !== null && round2(tx.amount) > maxVal) return false;
+
+        // Date filter
+        if (logFilters.datePreset !== 'all') {
+          if (!tx.createdAt) return false;
+          const d = new Date(tx.createdAt);
+          const txDayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+          const diffDays = Math.round((todayStart - txDayStart) / 86400000);
+
+          if (logFilters.datePreset === 'today' && diffDays !== 0) return false;
+          if (logFilters.datePreset === 'yesterday' && diffDays !== 1) return false;
+          if (logFilters.datePreset === '7d' && (diffDays < 0 || diffDays > 6)) return false;
+          if (logFilters.datePreset === 'month' && (d.getFullYear() !== now.getFullYear() || d.getMonth() !== now.getMonth())) return false;
+          if (logFilters.datePreset === 'custom' && logFilters.customDate) {
+            const pad = (n) => String(n).padStart(2, '0');
+            const txDateKey = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            if (txDateKey !== logFilters.customDate) return false;
+          }
+        }
+
+        // Keyword search
+        if (logFilters.search) {
+          const bal = derived.balancesMap[tx.balanceId];
+          const person = tx.personId ? derived.peopleMap[tx.personId] : null;
+          const split = (bal && tx.splitId) ? bal.computedSplits.find(s => s.id === tx.splitId) : null;
+          const haystack = [
+            tx.note || '',
+            tx.type || '',
+            String(tx.amount || ''),
+            bal ? `${bal.code} ${bal.name}` : '',
+            person ? person.name : '',
+            split ? split.name : ''
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(logFilters.search)) return false;
+        }
+
         return true;
       });
+
+      document.getElementById('txLogCountBadge').textContent =
+        filtered.length === sorted.length ? `${sorted.length}` : `${filtered.length} / ${sorted.length}`;
 
       if (filtered.length === 0) {
         container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No matching transactions in log.</div>`;
@@ -2845,38 +3206,69 @@ const currentNet = existingPerson
           titleText = `Paid Back to ${person ? person.name : 'Person'} (${balBadge})`;
         }
 
+        // Balance snapshot pill (only shown when "Show Balances" toggle is ON)
+        let balanceSnapshotHtml = '';
+        if (showLogBalances) {
+          const snap = derived.txSnapshots ? derived.txSnapshots[tx.id] : null;
+          if (snap) {
+            const lentPart = snap.lentOut > 0
+              ? ` <span class="text-amber-600 dark:text-amber-400">+ "${formatINR(snap.lentOut)}"</span> <span class="text-slate-400">=</span> <span class="text-indigo-600 dark:text-indigo-300 font-bold">${formatINR(snap.afterTotal)}</span>`
+              : '';
+            const splitPart = snap.splitName
+              ? ` <span class="text-slate-400">•</span> <span class="text-slate-600 dark:text-slate-300">${escapeHtml(snap.splitName)}: <strong>${formatINR(snap.splitAfter)}</strong></span>`
+              : '';
+            balanceSnapshotHtml = `
+              <div class="mt-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 text-[10px] font-mono flex flex-wrap items-center gap-1">
+                <span class="font-sans font-bold text-indigo-600 dark:text-indigo-300">[${escapeHtml(snap.balanceCode)}]</span>
+                <span class="text-slate-500 dark:text-slate-400">${formatINR(snap.beforeInHand)} →</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-bold">${formatINR(snap.afterInHand)}</span>${lentPart}${splitPart}
+              </div>
+            `;
+          } else {
+            balanceSnapshotHtml = `
+              <div class="mt-1.5 text-[10px] italic text-slate-400">Account removed — balance snapshot unavailable</div>
+            `;
+          }
+        }
+
         return `
-          <div class="p-3 hover:bg-slate-50/80 dark:hover:bg-slate-850/60 transition flex items-center justify-between gap-2.5">
-            <div class="flex items-start gap-2.5 min-w-0">
-              ${iconHtml}
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(titleText)}</div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(tx.note || '')}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(tx.timestamp || '')}</div>
+          <div class="p-3 hover:bg-slate-50/80 dark:hover:bg-slate-850/60 transition">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-start gap-2.5 min-w-0">
+                ${iconHtml}
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(titleText)}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(tx.note || '')}</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1">
+                    <i class="fa-regular fa-clock text-[9px]"></i>
+                    <span>${escapeHtml(formatTxDateTime(tx))}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs font-mono font-bold ${amountClass} mr-1">${prefix} ${formatINR(tx.amount)}</span>
+
+                <button
+                  type="button"
+                  onclick="openEditTxModal('${tx.id}')"
+                  class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/20 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition text-xs"
+                  title="Edit transaction details (recalculates balances)"
+                >
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+
+                <button
+                  type="button"
+                  onclick="deleteTransaction('${tx.id}')"
+                  class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition text-xs"
+                  title="Delete transaction and revert its effect on balances"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
               </div>
             </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs font-mono font-bold ${amountClass} mr-1">${prefix} ${formatINR(tx.amount)}</span>
-
-              <button
-                type="button"
-                onclick="openEditTxModal('${tx.id}')"
-                class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/20 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition text-xs"
-                title="Edit transaction amount or note (recalculates balances)"
-              >
-                <i class="fa-solid fa-pen"></i>
-              </button>
-
-              <button
-                type="button"
-                onclick="deleteTransaction('${tx.id}')"
-                class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition text-xs"
-                title="Delete transaction and revert its effect on balances"
-              >
-                <i class="fa-solid fa-trash-can"></i>
-              </button>
-            </div>
+            ${balanceSnapshotHtml}
           </div>
         `;
       }).join('');
@@ -2885,13 +3277,58 @@ const currentNet = existingPerson
     function openEditTxModal(txId) {
       const tx = appState.transactions.find(t => t.id === txId);
       if (!tx) return;
+
       document.getElementById('editTxId').value = tx.id;
+      document.getElementById('editTxType').value = tx.type;
       document.getElementById('editTxAmount').value = tx.amount;
       document.getElementById('editTxNote').value = tx.note || '';
+      document.getElementById('editTxDateTime').value = toDateTimeLocalValue(tx.createdAt);
+
+      // Populate Balance dropdown
+      const balSel = document.getElementById('editTxBalance');
+      const balOptions = appState.balances.map(b => `<option value="${b.id}">[${escapeHtml(b.code)}] ${escapeHtml(b.name)}</option>`);
+      if (tx.balanceId && !appState.balances.some(b => b.id === tx.balanceId)) {
+        balOptions.unshift(`<option value="${tx.balanceId}">[Deleted Balance]</option>`);
+      }
+      balSel.innerHTML = balOptions.join('');
+      balSel.value = tx.balanceId || (appState.balances[0]?.id || '');
+
+      // Populate People datalist & current person name
+      const dl = document.getElementById('editTxPeopleDatalist');
+      if (dl) {
+        dl.innerHTML = appState.people.map(p => `<option value="${escapeHtml(p.name)}"></option>`).join('');
+      }
+      const existingPerson = tx.personId ? appState.people.find(p => p.id === tx.personId) : null;
+      document.getElementById('editTxPersonName').value = existingPerson ? existingPerson.name : '';
+
+      populateEditTxSplitsDropdown(tx.splitId);
+      onEditTxTypeOrBalChange();
 
       const modal = document.getElementById('editTxModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+    }
+
+    function populateEditTxSplitsDropdown(selectedSplitId = '') {
+      const balId = document.getElementById('editTxBalance').value;
+      const splitSel = document.getElementById('editTxSplit');
+      const balObj = appState.balances.find(b => b.id === balId);
+
+      const opts = ['<option value="">Unallocated / None</option>'];
+      if (balObj && Array.isArray(balObj.splits)) {
+        balObj.splits.forEach(sp => {
+          opts.push(`<option value="${sp.id}">${escapeHtml(sp.name)}</option>`);
+        });
+      }
+      splitSel.innerHTML = opts.join('');
+      splitSel.value = (selectedSplitId && balObj?.splits?.some(s => s.id === selectedSplitId)) ? selectedSplitId : '';
+    }
+
+    function onEditTxTypeOrBalChange() {
+      const type = document.getElementById('editTxType').value;
+      const isPeopleTx = ['lend_out', 'lend_repay', 'borrow_in', 'borrow_repay'].includes(type);
+      document.getElementById('editTxSplitWrap').classList.toggle('hidden', isPeopleTx);
+      document.getElementById('editTxPersonWrap').classList.toggle('hidden', !isPeopleTx);
     }
 
     function closeEditTxModal() {
@@ -2903,19 +3340,54 @@ const currentNet = existingPerson
     function handleSaveEditTx(e) {
       e.preventDefault();
       const txId = document.getElementById('editTxId').value;
+      const newType = document.getElementById('editTxType').value;
+      const newBalId = document.getElementById('editTxBalance').value;
+      const newSplitId = document.getElementById('editTxSplit').value || null;
+      const newPersonName = document.getElementById('editTxPersonName').value.trim();
       const newAmt = round2(document.getElementById('editTxAmount').value);
+      const newDateTimeStr = document.getElementById('editTxDateTime').value;
       const newNote = document.getElementById('editTxNote').value.trim();
 
       const tx = appState.transactions.find(t => t.id === txId);
-      if (!tx || newAmt <= 0) return;
-      if (!confirm(`⚠️ Change this transaction from ${formatINR(tx.amount)} to ${formatINR(newAmt)}? All linked balances and splits will recalculate.`)) return;
+      if (!tx || newAmt <= 0 || !newBalId) return;
+
+      const isPeopleTx = ['lend_out', 'lend_repay', 'borrow_in', 'borrow_repay'].includes(newType);
+      if (isPeopleTx && !newPersonName) {
+        showToast('Please enter or select a person name for Borrow / Lend transactions.', 'error');
+        return;
+      }
+
+      if (!confirm(`⚠️ Save changes to this transaction (${formatINR(newAmt)})? All linked balances, splits, and people totals will recalculate.`)) return;
+
+      let resolvedPersonId = null;
+      if (isPeopleTx) {
+        let person = appState.people.find(p => p.name.toLowerCase() === newPersonName.toLowerCase());
+        if (!person) {
+          person = {
+            id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: newPersonName
+          };
+          appState.people.push(person);
+        }
+        resolvedPersonId = person.id;
+      }
+
+      const parsedTime = newDateTimeStr ? new Date(newDateTimeStr).getTime() : tx.createdAt;
+      const finalCreatedAt = Number.isFinite(parsedTime) ? parsedTime : (tx.createdAt || Date.now());
+
+      tx.type = newType;
+      tx.balanceId = newBalId;
+      tx.splitId = isPeopleTx ? null : newSplitId;
+      tx.personId = resolvedPersonId;
       tx.amount = newAmt;
       tx.note = newNote;
+      tx.createdAt = finalCreatedAt;
+      tx.timestamp = new Date(finalCreatedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
       closeEditTxModal();
       saveState();
       renderAll();
-      showToast('Transaction updated! All linked balances, splits & people recalculated.', 'success');
+      showToast('Transaction details updated & balances recalculated!', 'success');
     }
 
     function deleteTxFromEditModal() {
