@@ -218,16 +218,16 @@
         </div>
       </div>
 
-      <!-- 4 Key Summary Metric Cards -->
+<!-- 4 Key Summary Metric Cards (Own Money Separated from Borrowed — No Combined Total) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <!-- Card 1: Actual Bank In-Hand -->
+        <!-- Card 1: Your Own In-Hand -->
         <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/50">
           <div class="flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-            <span>ACTUAL BANK / UPI IN-HAND</span>
-            <i class="fa-solid fa-building-columns text-emerald-600 dark:text-emerald-400"></i>
+            <span>YOUR OWN IN-HAND</span>
+            <i class="fa-solid fa-wallet text-emerald-600 dark:text-emerald-400"></i>
           </div>
           <div id="statTotalInHand" class="text-2xl font-extrabold font-mono text-emerald-700 dark:text-emerald-300 mt-1">₹0</div>
-          <p id="statTotalInHandSub" class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1">Physical money currently in your account</p>
+          <p id="statTotalInHandSub" class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1">Your own money in-hand (excl. borrowed)</p>
         </div>
 
         <!-- Card 2: Lent Out (To Receive Back) -->
@@ -237,27 +237,27 @@
             <i class="fa-solid fa-hand-holding-dollar text-amber-600 dark:text-amber-400"></i>
           </div>
           <div id="statTotalLent" class="text-2xl font-extrabold font-mono text-amber-700 dark:text-amber-300 mt-1">+ ₹0</div>
-          <p id="statTotalLentSub" class="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-1">Unspent money temporarily with others</p>
+          <p id="statTotalLentSub" class="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-1">Your own money temporarily with others</p>
         </div>
 
-        <!-- Card 3: Borrowed / Custody (To Pay Back) -->
-        <div class="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/25 border border-purple-200/80 dark:border-purple-800/60">
-          <div class="flex items-center justify-between text-xs font-semibold text-purple-800 dark:text-purple-300">
-            <span>BORROWED / CUSTODY (TO PAY)</span>
-            <i class="fa-solid fa-user-clock text-purple-600 dark:text-purple-400"></i>
-          </div>
-          <div id="statTotalBorrowed" class="text-2xl font-extrabold font-mono text-purple-700 dark:text-purple-300 mt-1">₹0</div>
-          <p id="statTotalBorrowedSub" class="text-[11px] text-purple-700/80 dark:text-purple-400/80 mt-1">Money held for or borrowed from others</p>
-        </div>
-
-        <!-- Card 4: Your True Personal Net Worth -->
+        <!-- Card 3: Your True Personal Net Worth -->
         <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/50">
           <div class="flex items-center justify-between text-xs font-semibold text-indigo-800 dark:text-indigo-300">
             <span>YOUR TRUE OWN MONEY</span>
             <i class="fa-solid fa-vault text-indigo-600 dark:text-indigo-400"></i>
           </div>
           <div id="statTrueOwn" class="text-2xl font-extrabold font-mono text-indigo-700 dark:text-indigo-300 mt-1">₹0</div>
-          <p id="statTrueOwnSub" class="text-[11px] text-indigo-700/80 dark:text-indigo-400/80 mt-1">(Bank In-Hand + Lent Out) − Borrowed</p>
+          <p id="statTrueOwnSub" class="text-[11px] text-indigo-700/80 dark:text-indigo-400/80 mt-1">Your Own In-Hand + Lent Out</p>
+        </div>
+
+        <!-- Card 4: Borrowed / Custody (Tracked Separately — Not Yours) -->
+        <div class="p-3.5 rounded-xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200/80 dark:border-purple-800/50 border-dashed">
+          <div class="flex items-center justify-between text-xs font-semibold text-purple-800 dark:text-purple-300">
+            <span>BORROWED / CUSTODY (NOT YOURS)</span>
+            <i class="fa-solid fa-user-clock text-purple-600 dark:text-purple-400"></i>
+          </div>
+          <div id="statTotalBorrowed" class="text-2xl font-extrabold font-mono text-purple-700 dark:text-purple-300 mt-1">₹0</div>
+          <p id="statTotalBorrowedSub" class="text-[11px] text-purple-700/80 dark:text-purple-400/80 mt-1">Tracked separately — to pay back</p>
         </div>
       </div>
     </section>
@@ -1539,6 +1539,8 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
       // 4. Finalize Balance Totals, Splits Sum, Unallocated, and Global Invariants
       let bankInHand = 0;
       let totalLentOut = 0;
+      let ownInHand = 0;
+      let ownLentOut = 0;
       let totalBorrowed = 0;
       let custodyAndBorrowedTotal = 0;
 
@@ -1552,8 +1554,12 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
 
         if (bal.isCustody) {
           custodyAndBorrowedTotal = round2(custodyAndBorrowedTotal + bal.totalValue);
-        } else if (bal.borrowedIn > 0) {
-          custodyAndBorrowedTotal = round2(custodyAndBorrowedTotal + bal.borrowedIn);
+        } else {
+          ownInHand = round2(ownInHand + bal.inHand - bal.borrowedIn);
+          ownLentOut = round2(ownLentOut + bal.lentOut);
+          if (bal.borrowedIn > 0) {
+            custodyAndBorrowedTotal = round2(custodyAndBorrowedTotal + bal.borrowedIn);
+          }
         }
       });
 
@@ -1562,7 +1568,7 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
       });
 
       const totalPool = round2(bankInHand + totalLentOut);
-      const trueOwnMoney = round2(totalPool - custodyAndBorrowedTotal);
+      const trueOwnMoney = round2(ownInHand + ownLentOut);
 
       // Verify mathematical invariant: sum of people lent == sum of balance lentOut
       const sumPeopleLent = round2(Object.values(peopleMap).reduce((s, p) => s + p.totalLentToThem, 0));
@@ -1577,6 +1583,8 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
         totals: {
           bankInHand,
           totalLentOut,
+          ownInHand,
+          ownLentOut,
           totalBorrowed,
           custodyAndBorrowedTotal,
           totalPool,
@@ -1605,31 +1613,38 @@ const SESSION_KEY = 'pocket_ledger_session_v1';
     function renderTopOverview() {
       const t = derived.totals;
 
-      document.getElementById('statTotalInHand').textContent = formatINR(t.bankInHand);
-      document.getElementById('statTotalLent').textContent = `+ ${formatINR(t.totalLentOut)}`;
+      document.getElementById('statTotalInHand').textContent = formatINR(t.ownInHand);
+      document.getElementById('statTotalLent').textContent = `+ ${formatINR(t.ownLentOut)}`;
       document.getElementById('statTotalBorrowed').textContent = formatINR(t.custodyAndBorrowedTotal);
       document.getElementById('statTrueOwn').textContent = formatINR(t.trueOwnMoney);
 
-      // Active lenders / borrowers subtitles
-      const activeLentPeople = Object.values(derived.peopleMap).filter(p => p.totalLentToThem > 0);
+      // Active own lenders (excludes custody balances)
+      const ownLentByPerson = {};
+      Object.values(derived.balancesMap).forEach(bal => {
+        if (bal.isCustody) return;
+        bal.activeLoansOut.forEach(l => {
+          ownLentByPerson[l.personName] = round2((ownLentByPerson[l.personName] || 0) + l.amount);
+        });
+      });
+      const activeOwnLent = Object.entries(ownLentByPerson).filter(([, amt]) => amt > 0);
       const activeBorrowedPeople = Object.values(derived.peopleMap).filter(p => p.totalBorrowedFromThem > 0);
 
-      document.getElementById('statTotalLentSub').textContent = activeLentPeople.length > 0
-        ? `With: ${activeLentPeople.map(p => `${p.name} (${formatINR(p.totalLentToThem)})`).join(', ')}`
+      document.getElementById('statTotalLentSub').textContent = activeOwnLent.length > 0
+        ? `With: ${activeOwnLent.map(([name, amt]) => `${name} (${formatINR(amt)})`).join(', ')}`
         : '₹0 currently lent out';
 
       document.getElementById('statTotalBorrowedSub').textContent = activeBorrowedPeople.length > 0
-        ? `From: ${activeBorrowedPeople.map(p => `${p.name} (${formatINR(p.totalBorrowedFromThem)})`).join(', ')}`
+        ? `To pay: ${activeBorrowedPeople.map(p => `${p.name} (${formatINR(p.totalBorrowedFromThem)})`).join(', ')}`
         : (t.custodyAndBorrowedTotal > 0 ? `Includes ${formatINR(t.custodyAndBorrowedTotal)} custody funds` : '₹0 borrowed / custody');
 
       document.getElementById('globalFormulaBanner').innerHTML = `
-        <span class="text-emerald-600 dark:text-emerald-400 font-bold">${formatINR(t.bankInHand)} <span class="font-sans font-normal text-[11px] opacity-80">(Bank)</span></span>
+        <span class="text-emerald-600 dark:text-emerald-400 font-bold">${formatINR(t.ownInHand)} <span class="font-sans font-normal text-[11px] opacity-80">(Own In-Hand)</span></span>
         <span class="text-slate-400">+</span>
         <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 border-dashed text-amber-700 dark:text-amber-300 font-bold">
-          ${formatINR(t.totalLentOut)} <span class="font-sans font-normal text-[11px]">(Lent)</span>
+          ${formatINR(t.ownLentOut)} <span class="font-sans font-normal text-[11px]">(Lent)</span>
         </span>
         <span class="text-slate-400">=</span>
-        <span class="text-indigo-600 dark:text-indigo-400 font-extrabold">${formatINR(t.totalPool)} Total Pool</span>
+        <span class="text-indigo-600 dark:text-indigo-400 font-extrabold">${formatINR(t.trueOwnMoney)} Your Money</span>
       `;
     }
 
